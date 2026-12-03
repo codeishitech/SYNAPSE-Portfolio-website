@@ -6,7 +6,7 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(({command}) => {
   return {
-    base: command === 'build' ? '/synapse-portfolio/' : '/',
+    base: command === 'build' ? '/SYNAPSE-Portfolio-website/' : '/',
     plugins: [
       react(),
       tailwindcss(),
