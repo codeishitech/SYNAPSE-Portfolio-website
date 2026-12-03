@@ -1,9 +1,12 @@
-import {useMemo, useState} from 'react';
+import {useMemo, useRef, useState} from 'react';
 import {Link} from 'react-router-dom';
+import {AnimatePresence, motion} from 'motion/react';
 import {ArrowRight, ArrowUpRight, Layers} from 'lucide-react';
 import {WORLDS, WORLD_MAP} from '../data/worlds';
 import {PROJECTS} from '../data/projects';
 import {ProjectCard} from '../components/ProjectCard';
+import {useScrollChoreography} from '../utils/useScrollChoreography';
+import {useReducedMotionPreference} from '../utils/webgl';
 import type {ProjectCategory, WorldId} from '../types/portfolio';
 
 const CATEGORY_FILTERS: ('All' | ProjectCategory)[] = [
@@ -18,8 +21,12 @@ const CATEGORY_FILTERS: ('All' | ProjectCategory)[] = [
 ];
 
 export function UniversePage() {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const reducedMotion = useReducedMotionPreference();
   const [activeWorldId, setActiveWorldId] = useState<WorldId>('neuroverse');
   const [selectedCategory, setSelectedCategory] = useState<'All' | ProjectCategory>('All');
+
+  useScrollChoreography(containerRef);
 
   const activeWorld = WORLD_MAP[activeWorldId] ?? WORLDS[0];
   const activeWorldProjects = useMemo(
@@ -33,7 +40,7 @@ export function UniversePage() {
   }, [selectedCategory]);
 
   return (
-    <div className="min-h-screen bg-[#080B18] text-[#F1F2FF] pt-16">
+    <div ref={containerRef} className="min-h-screen bg-[#080B18] text-[#F1F2FF] pt-16">
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 space-y-16">
         {/* Research Universe Header */}
         <header className="border-b border-[#1E2547] pb-10">
@@ -109,7 +116,15 @@ export function UniversePage() {
             </div>
           </div>
 
-          <div className="rounded-xl border border-[#1E2547] bg-[#0D1226] p-6 sm:p-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeWorld.id}
+              initial={{opacity: 0, y: 10}}
+              animate={{opacity: 1, y: 0}}
+              exit={{opacity: 0, y: -8}}
+              transition={{duration: 0.24, ease: [0.16, 1, 0.3, 1]}}
+              className="rounded-xl border border-[#1E2547] bg-[#0D1226] p-6 sm:p-8 grid grid-cols-1 gap-8 lg:grid-cols-12"
+            >
             {/* Left Column: Domain Narrative & Telemetry Specs */}
             <div className="lg:col-span-7 flex flex-col justify-between space-y-6">
               <div>
@@ -212,11 +227,12 @@ export function UniversePage() {
                 </div>
               </div>
             </div>
-          </div>
+            </motion.div>
+          </AnimatePresence>
         </section>
 
         {/* All Four Domains Directory Grid */}
-        <section aria-label="All Research Domains" className="space-y-6">
+        <section aria-label="All Research Domains" className="reveal-section space-y-6">
           <div>
             <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#35DDF5]">
               Domain Atlas
@@ -226,13 +242,13 @@ export function UniversePage() {
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          <div className="reveal-stagger-group grid grid-cols-1 gap-6 md:grid-cols-2">
             {WORLDS.map((world, idx) => {
               const projects = PROJECTS.filter((p) => p.worldId === world.id);
               return (
                 <div
                   key={world.id}
-                  className="rounded-xl border border-[#1E2547] bg-[#0D1226] p-6 flex flex-col justify-between"
+                  className="reveal-stagger-item rounded-xl border border-[#1E2547] bg-[#0D1226] p-6 flex flex-col justify-between transition-colors hover:border-[#2E386C]"
                 >
                   <div>
                     <div className="flex items-center justify-between text-xs font-mono text-[#929AB5]">
@@ -291,7 +307,7 @@ export function UniversePage() {
         </section>
 
         {/* Filterable Project Directory */}
-        <section className="border-t border-[#1E2547] pt-12 space-y-6">
+        <section className="reveal-section border-t border-[#1E2547] pt-12 space-y-6">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
               <h2 className="font-display text-2xl font-semibold text-[#F1F2FF]">
@@ -307,7 +323,7 @@ export function UniversePage() {
                   key={cat}
                   type="button"
                   onClick={() => setSelectedCategory(cat)}
-                  className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-all active:scale-[0.97] cursor-pointer whitespace-nowrap ${
                     selectedCategory === cat
                       ? 'border-[#725BFF] bg-[#725BFF] text-[#F1F2FF]'
                       : 'border-[#1E2547] bg-[#0D1226] text-[#929AB5] hover:text-[#F1F2FF]'
@@ -319,11 +335,24 @@ export function UniversePage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {filteredIndexProjects.map((project) => (
-              <ProjectCard key={project.id} project={project} />
+          <motion.div
+            key={selectedCategory}
+            initial={reducedMotion ? false : {opacity: 0, y: 10}}
+            animate={{opacity: 1, y: 0}}
+            transition={{duration: 0.28, ease: [0.16, 1, 0.3, 1]}}
+            className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3"
+          >
+            {filteredIndexProjects.map((project, idx) => (
+              <motion.div
+                key={project.id}
+                initial={reducedMotion ? false : {opacity: 0, y: 12}}
+                animate={{opacity: 1, y: 0}}
+                transition={{duration: 0.3, delay: Math.min(idx * 0.04, 0.18), ease: [0.16, 1, 0.3, 1]}}
+              >
+                <ProjectCard project={project} />
+              </motion.div>
             ))}
-          </div>
+          </motion.div>
         </section>
       </div>
     </div>

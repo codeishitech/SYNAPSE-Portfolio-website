@@ -1,5 +1,6 @@
-import {useMemo, useState} from 'react';
+import {useMemo, useRef, useState} from 'react';
 import {Link} from 'react-router-dom';
+import {AnimatePresence, motion} from 'motion/react';
 import {ArrowUpRight} from 'lucide-react';
 import {
   RESEARCH_DOMAINS,
@@ -13,12 +14,16 @@ import {V1EncodingVisualizer} from '../components/visualizers/V1EncodingVisualiz
 import {MotorMindVisualizer} from '../components/visualizers/MotorMindVisualizer';
 import {CharacterRecogVisualizer} from '../components/visualizers/CharacterRecogVisualizer';
 import {NeuralNetworkVisualizer} from '../components/visualizers/NeuralNetworkVisualizer';
+import {useScrollChoreography} from '../utils/useScrollChoreography';
 
 type LabStudy = 'v1' | 'eeg' | 'ocr';
 
 export function ResearchPage() {
+  const containerRef = useRef<HTMLDivElement>(null);
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [activeStudy, setActiveStudy] = useState<LabStudy>('v1');
+
+  useScrollChoreography(containerRef, [selectedCategory]);
 
   const categories = useMemo(
     () => ['All', ...Array.from(new Set(RESEARCH_NOTES.map((n) => n.category)))],
@@ -31,7 +36,11 @@ export function ResearchPage() {
   }, [selectedCategory]);
 
   return (
-    <div className="min-h-screen bg-[#080B18] text-[#F1F2FF] pt-24 pb-20">
+    <div ref={containerRef} className="min-h-screen bg-[#080B18] text-[#F1F2FF] pt-24 pb-20">
+      <div
+        aria-hidden="true"
+        className="scroll-progress-bar fixed top-16 left-0 right-0 z-30 h-[2px] bg-gradient-to-r from-[#725BFF] to-[#35DDF5] pointer-events-none"
+      />
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-16">
         {/* Header */}
         <header className="border-b border-[#1D2445] pb-8 space-y-5">
@@ -110,15 +119,27 @@ export function ResearchPage() {
             </div>
           </div>
 
-          {activeStudy === 'v1' && <V1EncodingVisualizer />}
-          {activeStudy === 'eeg' && <MotorMindVisualizer />}
-          {activeStudy === 'ocr' && <CharacterRecogVisualizer />}
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeStudy}
+              initial={{opacity: 0, y: 8}}
+              animate={{opacity: 1, y: 0}}
+              exit={{opacity: 0, y: -6}}
+              transition={{duration: 0.22, ease: [0.16, 1, 0.3, 1]}}
+            >
+              {activeStudy === 'v1' && <V1EncodingVisualizer />}
+              {activeStudy === 'eeg' && <MotorMindVisualizer />}
+              {activeStudy === 'ocr' && <CharacterRecogVisualizer />}
+            </motion.div>
+          </AnimatePresence>
 
-          <NeuralNetworkVisualizer />
+          <div className="reveal-section">
+            <NeuralNetworkVisualizer />
+          </div>
         </section>
 
         {/* Active Research Tracks */}
-        <section className="space-y-6 border-t border-[#1D2445] pt-12">
+        <section className="reveal-section space-y-6 border-t border-[#1D2445] pt-12">
           <div>
             <h2 className="font-display text-2xl font-semibold text-[#F1F2FF]">
               Primary Research Tracks
@@ -128,7 +149,7 @@ export function ResearchPage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div className="reveal-stagger-group grid grid-cols-1 gap-6 lg:grid-cols-2">
             {RESEARCH_TRACKS.map((track) => {
               const world = WORLD_MAP[track.worldId];
               const relatedProjects = PROJECTS.filter((p) =>
@@ -138,7 +159,7 @@ export function ResearchPage() {
               return (
                 <article
                   key={track.id}
-                  className="rounded-xl border border-[#1E2547] bg-[#0D1226] p-6 flex flex-col justify-between"
+                  className="reveal-stagger-item rounded-xl border border-[#1E2547] bg-[#0D1226] p-6 flex flex-col justify-between transition-colors hover:border-[#2E386C]"
                 >
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#929AB5]">
@@ -198,15 +219,15 @@ export function ResearchPage() {
         </section>
 
         {/* Research Timeline */}
-        <section className="border-t border-[#1D2445] pt-12 space-y-6">
+        <section className="reveal-section border-t border-[#1D2445] pt-12 space-y-6">
           <h2 className="font-display text-2xl font-semibold text-[#F1F2FF]">
             Research &amp; Engineering Progression
           </h2>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <div className="reveal-stagger-group grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
             {RESEARCH_TIMELINE.map((step) => (
               <div
                 key={step.period}
-                className="rounded-xl border border-[#1E2547] bg-[#0D1226] p-5 space-y-2"
+                className="reveal-stagger-item rounded-xl border border-[#1E2547] bg-[#0D1226] p-5 space-y-2 transition-colors hover:border-[#35DDF5]/45"
               >
                 <div className="font-mono text-xs text-[#35DDF5]">{step.period}</div>
                 <div className="font-display text-base font-semibold text-[#F1F2FF]">
@@ -219,7 +240,7 @@ export function ResearchPage() {
         </section>
 
         {/* Technical Notes & Literature Synthesis */}
-        <section className="border-t border-[#1D2445] pt-12 space-y-6">
+        <section className="reveal-section border-t border-[#1D2445] pt-12 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
               <h2 className="font-display text-2xl font-semibold text-[#F1F2FF]">

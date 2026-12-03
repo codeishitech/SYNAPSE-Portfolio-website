@@ -1,7 +1,9 @@
-import {type FormEvent, useState} from 'react';
+import {type FormEvent, useEffect, useRef, useState} from 'react';
 import {Link} from 'react-router-dom';
+import {AnimatePresence, motion} from 'motion/react';
 import {MessageSquare, Send, X} from 'lucide-react';
 import {PROFILE} from '../data/profile';
+import {useReducedMotionPreference} from '../utils/webgl';
 
 interface ChatMessage {
   id: number;
@@ -90,6 +92,7 @@ function answerPortfolioQuery(query: string): {text: string; route?: {label: str
 }
 
 export function PortfolioAssistant() {
+  const reducedMotion = useReducedMotionPreference();
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([
@@ -99,6 +102,15 @@ export function PortfolioAssistant() {
       text: 'Welcome to SYNAPSE Guide. Ask about Ishita Singh’s verified projects, EEG/V1 research, NIET assistantship, or technical stack.',
     },
   ]);
+  const logRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open || !logRef.current) return;
+    logRef.current.scrollTo({
+      top: logRef.current.scrollHeight,
+      behavior: reducedMotion ? 'auto' : 'smooth',
+    });
+  }, [messages.length, open, reducedMotion]);
 
   const sendQuestion = (text: string) => {
     const trimmed = text.trim();
@@ -119,99 +131,116 @@ export function PortfolioAssistant() {
 
   return (
     <div className="fixed bottom-4 right-4 z-40">
-      {!open ? (
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-label="Open SYNAPSE Portfolio Guide"
-          className="inline-flex items-center gap-2 rounded-full border border-[#313B6E] bg-[#0D1226] px-4 py-2.5 text-xs font-medium text-[#F1F2FF] shadow-lg hover:border-[#35DDF5]/70 hover:text-[#35DDF5] transition-colors cursor-pointer"
-        >
-          <MessageSquare className="h-4 w-4 text-[#35DDF5]" />
-          <span>Ask SYNAPSE Guide</span>
-        </button>
-      ) : (
-        <div
-          role="dialog"
-          aria-label="SYNAPSE Portfolio Guide"
-          className="w-[min(370px,92vw)] rounded-xl border border-[#283260] bg-[#0B1023] shadow-2xl overflow-hidden flex flex-col"
-        >
-          <div className="flex items-center justify-between border-b border-[#1D2445] bg-[#0D1226] px-4 py-3">
-            <div>
-              <div className="font-display text-xs font-semibold text-[#F1F2FF]">
-                SYNAPSE Portfolio Guide
-              </div>
-              <div className="font-mono text-[10px] text-[#929AB5]">
-                Verified Static Portfolio Reference
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              aria-label="Close Portfolio Guide"
-              className="rounded p-1 text-[#929AB5] hover:text-[#F1F2FF] cursor-pointer"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-
-          <div className="max-h-72 overflow-y-auto p-4 space-y-3 text-xs">
-            {messages.map((msg) => (
-              <div
-                key={msg.id}
-                className={`rounded-lg p-3 leading-relaxed ${
-                  msg.sender === 'user'
-                    ? 'ml-6 bg-[#172047] text-[#F1F2FF]'
-                    : 'mr-4 border border-[#1E2547] bg-[#080B18] text-[#929AB5]'
-                }`}
-              >
-                <p>{msg.text}</p>
-                {msg.route && (
-                  <Link
-                    to={msg.route.to}
-                    onClick={() => setOpen(false)}
-                    className="mt-2 inline-block font-mono text-[11px] text-[#35DDF5] hover:underline"
-                  >
-                    → {msg.route.label}
-                  </Link>
-                )}
-              </div>
-            ))}
-
-            <div className="flex flex-wrap gap-1.5 pt-1">
-              {SUGGESTIONS.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => sendQuestion(s)}
-                  className="rounded border border-[#232D58] bg-[#0D1226] px-2 py-1 text-[11px] text-[#929AB5] hover:border-[#35DDF5]/60 hover:text-[#F1F2FF] text-left cursor-pointer"
-                >
-                  {s}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <form
-            onSubmit={handleSubmit}
-            className="flex items-center gap-2 border-t border-[#1D2445] bg-[#080B18] p-2.5"
+      <AnimatePresence mode="wait">
+        {!open ? (
+          <motion.button
+            key="assistant-trigger"
+            type="button"
+            onClick={() => setOpen(true)}
+            aria-label="Open SYNAPSE Portfolio Guide"
+            initial={reducedMotion ? false : {opacity: 0, scale: 0.92, y: 8}}
+            animate={{opacity: 1, scale: 1, y: 0}}
+            exit={reducedMotion ? undefined : {opacity: 0, scale: 0.92, y: 8}}
+            whileHover={reducedMotion ? undefined : {y: -2}}
+            whileTap={reducedMotion ? undefined : {scale: 0.97}}
+            transition={{duration: 0.2, ease: [0.16, 1, 0.3, 1]}}
+            className="inline-flex items-center gap-2 rounded-full border border-[#313B6E] bg-[#0D1226] px-4 py-2.5 text-xs font-medium text-[#F1F2FF] shadow-lg hover:border-[#35DDF5]/70 hover:text-[#35DDF5] transition-colors cursor-pointer"
           >
-            <input
-              type="text"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask about projects, research, skills..."
-              className="flex-1 bg-transparent px-2 text-xs text-[#F1F2FF] placeholder:text-[#5C668A] focus:outline-none"
-            />
-            <button
-              type="submit"
-              aria-label="Send question"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#725BFF] text-[#F1F2FF] hover:bg-[#826DFF] cursor-pointer"
+            <MessageSquare className="h-4 w-4 text-[#35DDF5]" />
+            <span>Ask SYNAPSE Guide</span>
+          </motion.button>
+        ) : (
+          <motion.div
+            key="assistant-dialog"
+            role="dialog"
+            aria-label="SYNAPSE Portfolio Guide"
+            initial={reducedMotion ? false : {opacity: 0, scale: 0.95, y: 12}}
+            animate={{opacity: 1, scale: 1, y: 0}}
+            exit={reducedMotion ? undefined : {opacity: 0, scale: 0.95, y: 12}}
+            transition={{duration: 0.22, ease: [0.16, 1, 0.3, 1]}}
+            className="w-[min(370px,92vw)] origin-bottom-right rounded-xl border border-[#283260] bg-[#0B1023] shadow-2xl overflow-hidden flex flex-col"
+          >
+            <div className="flex items-center justify-between border-b border-[#1D2445] bg-[#0D1226] px-4 py-3">
+              <div>
+                <div className="font-display text-xs font-semibold text-[#F1F2FF]">
+                  SYNAPSE Portfolio Guide
+                </div>
+                <div className="font-mono text-[10px] text-[#929AB5]">
+                  Verified Static Portfolio Reference
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="Close Portfolio Guide"
+                className="rounded p-1 text-[#929AB5] hover:text-[#F1F2FF] active:scale-[0.94] transition-all cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div ref={logRef} className="max-h-72 overflow-y-auto p-4 space-y-3 text-xs">
+              {messages.map((msg) => (
+                <motion.div
+                  key={msg.id}
+                  initial={reducedMotion ? false : {opacity: 0, y: 6}}
+                  animate={{opacity: 1, y: 0}}
+                  transition={{duration: 0.2, ease: [0.16, 1, 0.3, 1]}}
+                  className={`rounded-lg p-3 leading-relaxed ${
+                    msg.sender === 'user'
+                      ? 'ml-6 bg-[#172047] text-[#F1F2FF]'
+                      : 'mr-4 border border-[#1E2547] bg-[#080B18] text-[#929AB5]'
+                  }`}
+                >
+                  <p>{msg.text}</p>
+                  {msg.route && (
+                    <Link
+                      to={msg.route.to}
+                      onClick={() => setOpen(false)}
+                      className="mt-2 inline-block font-mono text-[11px] text-[#35DDF5] hover:underline"
+                    >
+                      → {msg.route.label}
+                    </Link>
+                  )}
+                </motion.div>
+              ))}
+
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {SUGGESTIONS.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => sendQuestion(s)}
+                    className="rounded border border-[#232D58] bg-[#0D1226] px-2 py-1 text-[11px] text-[#929AB5] hover:border-[#35DDF5]/60 hover:text-[#F1F2FF] active:scale-[0.97] transition-all text-left cursor-pointer"
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <form
+              onSubmit={handleSubmit}
+              className="flex items-center gap-2 border-t border-[#1D2445] bg-[#080B18] p-2.5"
             >
-              <Send className="h-3.5 w-3.5" />
-            </button>
-          </form>
-        </div>
-      )}
+              <input
+                type="text"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="Ask about projects, research, skills..."
+                className="flex-1 bg-transparent px-2 text-xs text-[#F1F2FF] placeholder:text-[#5C668A] focus:outline-none"
+              />
+              <button
+                type="submit"
+                aria-label="Send question"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#725BFF] text-[#F1F2FF] hover:bg-[#826DFF] active:scale-[0.95] transition-all cursor-pointer"
+              >
+                <Send className="h-3.5 w-3.5" />
+              </button>
+            </form>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

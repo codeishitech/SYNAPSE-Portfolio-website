@@ -143,6 +143,7 @@ export function V1EncodingVisualizer() {
                 stroke="#35DDF5"
                 strokeWidth="1.5"
                 strokeDasharray="3 2"
+                className="transition-all duration-500 ease-out"
               />
             </svg>
           </div>
@@ -164,14 +165,15 @@ export function V1EncodingVisualizer() {
               return (
                 <div
                   key={`${cell.row}-${cell.col}`}
-                  className={`aspect-square rounded-[2px] border transition-all ${
+                  className={`aspect-square rounded-[2px] border transition-all duration-300 ${
                     cell.inRf
-                      ? 'border-[#35DDF5]'
+                      ? 'border-[#35DDF5] scale-[1.03]'
                       : active
                         ? 'border-[#725BFF]/40'
-                        : 'border-[#19203E]'
+                        : 'border-[#19203E] opacity-65'
                   }`}
                   style={{
+                    transitionDelay: `${(cell.row + cell.col) * 14}ms`,
                     backgroundColor: cell.inRf
                       ? `rgba(53, 221, 245, ${bgOpacity})`
                       : `rgba(114, 91, 255, ${bgOpacity})`,

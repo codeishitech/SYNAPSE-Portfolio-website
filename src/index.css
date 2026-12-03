@@ -69,6 +69,37 @@
   background: #313B6E;
 }
 
+/* Restrained ambient depth drift */
+@keyframes synapseDriftSlow {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: translate3d(24px, 18px, 0) scale(1.04);
+    opacity: 1;
+  }
+}
+
+@keyframes synapseDriftReverse {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.8;
+  }
+  50% {
+    transform: translate3d(-22px, -16px, 0) scale(1.05);
+    opacity: 1;
+  }
+}
+
+.synapse-drift-slow {
+  animation: synapseDriftSlow 22s ease-in-out infinite;
+}
+
+.synapse-drift-reverse {
+  animation: synapseDriftReverse 26s ease-in-out infinite;
+}
+
 /* Focus ring accessibility */
 :focus-visible {
   outline: 2px solid #35DDF5;

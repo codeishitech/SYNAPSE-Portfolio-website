@@ -1,16 +1,21 @@
+import {useRef} from 'react';
 import {Link} from 'react-router-dom';
 import {ArrowRight, FileText, Github, GraduationCap, MapPin} from 'lucide-react';
 import {PROFILE} from '../data/profile';
 import {SKILL_GROUPS} from '../data/skills';
 import {ACHIEVEMENTS} from '../data/achievements';
+import {useScrollChoreography} from '../utils/useScrollChoreography';
 
 interface AboutPageProps {
   onOpenResume: () => void;
 }
 
 export function AboutPage({onOpenResume}: AboutPageProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  useScrollChoreography(containerRef);
+
   return (
-    <div className="min-h-screen bg-[#080B18] text-[#F1F2FF] pt-24 pb-20">
+    <div ref={containerRef} className="min-h-screen bg-[#080B18] text-[#F1F2FF] pt-24 pb-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-16">
         {/* Profile Hero */}
         <section className="border-b border-[#1D2445] pb-12 grid grid-cols-1 gap-10 lg:grid-cols-12 items-start">
@@ -83,7 +88,7 @@ export function AboutPage({onOpenResume}: AboutPageProps) {
         </section>
 
         {/* Academic Journey & Engineering Philosophy */}
-        <section className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <section className="reveal-section grid grid-cols-1 gap-6 md:grid-cols-2">
           <div className="rounded-xl border border-[#1E2547] bg-[#0D1226] p-6 space-y-3">
             <h2 className="font-display text-xl font-semibold text-[#F1F2FF]">
               Academic Journey &amp; Research Direction
@@ -103,15 +108,15 @@ export function AboutPage({onOpenResume}: AboutPageProps) {
         </section>
 
         {/* Core Interests */}
-        <section className="space-y-5">
+        <section className="reveal-section space-y-5">
           <h2 className="font-display text-2xl font-semibold text-[#F1F2FF]">
             Core Scientific &amp; Technical Interests
           </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="reveal-stagger-group grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {PROFILE.owner.researchInterests.map((interest, idx) => (
               <div
                 key={interest}
-                className="rounded-xl border border-[#1E2547] bg-[#0D1226] px-5 py-4 flex items-baseline gap-3"
+                className="reveal-stagger-item rounded-xl border border-[#1E2547] bg-[#0D1226] px-5 py-4 flex items-baseline gap-3 transition-colors hover:border-[#2C376B]"
               >
                 <span className="font-mono text-xs text-[#35DDF5] tabular-nums">
                   {String(idx + 1).padStart(2, '0')}
@@ -123,15 +128,15 @@ export function AboutPage({onOpenResume}: AboutPageProps) {
         </section>
 
         {/* Achievements */}
-        <section className="space-y-5">
+        <section className="reveal-section space-y-5">
           <h2 className="font-display text-2xl font-semibold text-[#F1F2FF]">
             Highlights &amp; Experience
           </h2>
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          <div className="reveal-stagger-group grid grid-cols-1 gap-6 md:grid-cols-2">
             {ACHIEVEMENTS.map((item) => (
               <div
                 key={item.id}
-                className="rounded-xl border border-[#1E2547] bg-[#0D1226] p-6 flex flex-col justify-between"
+                className="reveal-stagger-item rounded-xl border border-[#1E2547] bg-[#0D1226] p-6 flex flex-col justify-between transition-colors hover:border-[#2C376B]"
               >
                 <div>
                   <div className="flex items-center justify-between gap-3">
@@ -161,7 +166,7 @@ export function AboutPage({onOpenResume}: AboutPageProps) {
         </section>
 
         {/* Skills Matrix (Zero Percentages) */}
-        <section className="space-y-5">
+        <section className="reveal-section space-y-5">
           <div className="flex items-baseline justify-between gap-4">
             <h2 className="font-display text-2xl font-semibold text-[#F1F2FF]">
               Technical Capabilities
@@ -174,11 +179,11 @@ export function AboutPage({onOpenResume}: AboutPageProps) {
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          <div className="reveal-stagger-group grid grid-cols-1 gap-6 md:grid-cols-2">
             {SKILL_GROUPS.map((group) => (
               <div
                 key={group.id}
-                className="rounded-xl border border-[#1E2547] bg-[#0D1226] p-6 space-y-4"
+                className="reveal-stagger-item rounded-xl border border-[#1E2547] bg-[#0D1226] p-6 space-y-4 transition-colors hover:border-[#2C376B]"
               >
                 <div>
                   <h3 className="font-display text-lg font-semibold text-[#F1F2FF]">

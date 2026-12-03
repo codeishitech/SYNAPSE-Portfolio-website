@@ -1,7 +1,7 @@
 import {useEffect, useMemo, useRef} from 'react';
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import {Canvas, useFrame} from '@react-three/fiber';
+import {Canvas, useFrame, useThree} from '@react-three/fiber';
 import {OrbitControls} from '@react-three/drei';
 import type {WorldDefinition} from '../types/portfolio';
 import {StudioEnvironment} from './StudioEnvironment';
@@ -14,19 +14,25 @@ interface WorldShowcaseCanvasProps {
 
 const _pulsePos = new THREE.Vector3();
 const _pulseDummy = new THREE.Object3D();
+const _nodeDummy = new THREE.Object3D();
+const _nodeColor = new THREE.Color();
+const _baseNodeColor = new THREE.Color('#DCE3FA');
 
 function FocusedNeuralSpecimen({world, isSoftwareGl}: WorldShowcaseCanvasProps) {
+  const {camera} = useThree();
   const somaInstancedRef = useRef<THREE.InstancedMesh>(null);
   const pulseInstancedRef = useRef<THREE.InstancedMesh>(null);
+  const groupRef = useRef<THREE.Group>(null);
+  const userInteractedRef = useRef(false);
   const starSprite = useMemo(() => createStarSpriteTexture(), []);
+  const accentColor = useMemo(() => new THREE.Color(world.accentHex), [world.accentHex]);
 
   // Build deterministic domain-tuned neural / computational manifold
   const specimen = useMemo(() => {
     const seed = world.id.length * 1.7;
     const nodeCount = 34;
     const nodes: THREE.Vector3[] = [];
-    const matrices: THREE.Matrix4[] = [];
-    const dummy = new THREE.Object3D();
+    const scales: number[] = [];
 
     for (let i = 0; i < nodeCount; i++) {
       const t = (i + 1) / nodeCount;
@@ -35,18 +41,14 @@ function FocusedNeuralSpecimen({world, isSoftwareGl}: WorldShowcaseCanvasProps) 
       const x = Math.cos(angle) * radius * 1.1;
       const y = Math.sin(angle * 0.9 + seed) * radius * 0.78;
       const z = Math.sin(angle * 1.35) * radius * 0.85;
-      const v = new THREE.Vector3(x, y, z);
-      nodes.push(v);
-      dummy.position.copy(v);
-      dummy.scale.setScalar(0.65 + (i % 4) * 0.16);
-      dummy.updateMatrix();
-      matrices.push(dummy.matrix.clone());
+      nodes.push(new THREE.Vector3(x, y, z));
+      scales.push(0.65 + (i % 4) * 0.16);
     }
 
-    const curves: {curve: THREE.CatmullRomCurve3; speed: number; offset: number}[] = [];
+    const curves: {curve: THREE.CatmullRomCurve3; endIdx: number; speed: number; offset: number}[] = [];
     const pts: number[] = [];
 
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < 16; i++) {
       const target = nodes[i];
       const mid = target
         .clone()
@@ -54,7 +56,8 @@ function FocusedNeuralSpecimen({world, isSoftwareGl}: WorldShowcaseCanvasProps) 
         .add(new THREE.Vector3(Math.sin(i + seed) * 0.22, Math.cos(i) * 0.18, 0.12));
       curves.push({
         curve: new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0, 0), mid, target]),
-        speed: 0.18 + (i % 4) * 0.035,
+        endIdx: i,
+        speed: 0.17 + (i % 5) * 0.032,
         offset: (i * 0.21) % 1,
       });
     }
@@ -74,16 +77,31 @@ function FocusedNeuralSpecimen({world, isSoftwareGl}: WorldShowcaseCanvasProps) 
     const mergedTubes = mergeGeometries(tubeGeos, false);
     tubeGeos.forEach((g) => g.dispose());
 
-    return {matrices, curves, filamentGeo, mergedTubes};
+    return {nodes, scales, curves, filamentGeo, mergedTubes};
   }, [world.id]);
+
+  const nodeEnergy = useMemo(() => new Float32Array(specimen.nodes.length), [specimen.nodes.length]);
+  const prevProgress = useMemo(() => new Float32Array(specimen.curves.length).fill(-1), [specimen.curves.length]);
 
   useEffect(() => {
     const mesh = somaInstancedRef.current;
     if (!mesh) return;
-    specimen.matrices.forEach((mat, i) => mesh.setMatrixAt(i, mat));
+    specimen.nodes.forEach((pos, i) => {
+      _nodeDummy.position.copy(pos);
+      _nodeDummy.scale.setScalar(specimen.scales[i]);
+      _nodeDummy.updateMatrix();
+      mesh.setMatrixAt(i, _nodeDummy.matrix);
+      mesh.setColorAt(i, _baseNodeColor);
+    });
     mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     mesh.computeBoundingSphere();
   }, [specimen]);
+
+  useEffect(() => {
+    userInteractedRef.current = false;
+    camera.position.set(1.3, 1.25, 6.4);
+  }, [camera, world.id]);
 
   useEffect(() => {
     return () => {
@@ -107,31 +125,73 @@ function FocusedNeuralSpecimen({world, isSoftwareGl}: WorldShowcaseCanvasProps) 
     return arr;
   }, [isSoftwareGl]);
 
-  useFrame((state) => {
+  useFrame((state, delta) => {
+    const dt = Math.min(delta, 0.05);
     const elapsed = state.clock.elapsedTime;
-    const pulseMesh = pulseInstancedRef.current;
-    if (!pulseMesh) return;
 
-    for (let i = 0; i < specimen.curves.length; i++) {
-      const c = specimen.curves[i];
-      const t = (elapsed * c.speed + c.offset) % 1;
-      c.curve.getPointAt(t, _pulsePos);
-      _pulseDummy.position.copy(_pulsePos);
-      _pulseDummy.scale.setScalar(0.35 + Math.sin(t * Math.PI) * 0.85);
-      _pulseDummy.updateMatrix();
-      pulseMesh.setMatrixAt(i, _pulseDummy.matrix);
+    // Gentle scripted camera arrival until user interacts with OrbitControls
+    if (!userInteractedRef.current) {
+      camera.position.x = THREE.MathUtils.damp(camera.position.x, 0.38, 2.2, dt);
+      camera.position.y = THREE.MathUtils.damp(camera.position.y, 0.82, 2.2, dt);
+      camera.position.z = THREE.MathUtils.damp(camera.position.z, 5.15, 2.2, dt);
     }
-    pulseMesh.instanceMatrix.needsUpdate = true;
+
+    if (groupRef.current) {
+      groupRef.current.rotation.y = Math.sin(elapsed * 0.2) * 0.08;
+    }
+
+    const decay = Math.exp(-dt * 2.6);
+    for (let k = 0; k < nodeEnergy.length; k++) {
+      nodeEnergy[k] *= decay;
+    }
+
+    const pulseMesh = pulseInstancedRef.current;
+    if (pulseMesh) {
+      for (let i = 0; i < specimen.curves.length; i++) {
+        const c = specimen.curves[i];
+        const t = (elapsed * c.speed + c.offset) % 1;
+        if (prevProgress[i] >= 0 && t < prevProgress[i]) {
+          nodeEnergy[c.endIdx] = Math.min(1, nodeEnergy[c.endIdx] + 0.92);
+        }
+        prevProgress[i] = t;
+
+        c.curve.getPointAt(t, _pulsePos);
+        _pulseDummy.position.copy(_pulsePos);
+        _pulseDummy.scale.setScalar(0.35 + Math.sin(t * Math.PI) * 0.85);
+        _pulseDummy.updateMatrix();
+        pulseMesh.setMatrixAt(i, _pulseDummy.matrix);
+      }
+      pulseMesh.instanceMatrix.needsUpdate = true;
+    }
+
+    const somaMesh = somaInstancedRef.current;
+    if (somaMesh) {
+      for (let i = 0; i < specimen.nodes.length; i++) {
+        const e = nodeEnergy[i];
+        _nodeDummy.position.copy(specimen.nodes[i]);
+        _nodeDummy.scale.setScalar(specimen.scales[i] * (1 + e * 0.42));
+        _nodeDummy.updateMatrix();
+        somaMesh.setMatrixAt(i, _nodeDummy.matrix);
+
+        _nodeColor.copy(_baseNodeColor).lerp(accentColor, e * 0.9);
+        somaMesh.setColorAt(i, _nodeColor);
+      }
+      somaMesh.instanceMatrix.needsUpdate = true;
+      if (somaMesh.instanceColor) somaMesh.instanceColor.needsUpdate = true;
+    }
   });
 
   return (
     <>
-      <StudioEnvironment fogDensity={0.025} />
+      <StudioEnvironment fogDensity={0.025} animateRim={!isSoftwareGl} />
       <OrbitControls
         enablePan={false}
         enableZoom={false}
         enableDamping={!isSoftwareGl}
         dampingFactor={0.06}
+        onStart={() => {
+          userInteractedRef.current = true;
+        }}
       />
 
       <points>
@@ -149,8 +209,7 @@ function FocusedNeuralSpecimen({world, isSoftwareGl}: WorldShowcaseCanvasProps) 
         />
       </points>
 
-      <group>
-        {/* Restrained Nucleus */}
+      <group ref={groupRef}>
         <mesh>
           <icosahedronGeometry args={[0.28, 2]} />
           <meshPhysicalMaterial
@@ -179,17 +238,17 @@ function FocusedNeuralSpecimen({world, isSoftwareGl}: WorldShowcaseCanvasProps) 
         )}
 
         <lineSegments geometry={specimen.filamentGeo}>
-          <lineBasicMaterial color={world.accentHex} transparent opacity={0.42} />
+          <lineBasicMaterial color={world.accentHex} transparent opacity={0.44} />
         </lineSegments>
 
-        <instancedMesh ref={somaInstancedRef} args={[undefined, undefined, specimen.matrices.length]}>
+        <instancedMesh ref={somaInstancedRef} args={[undefined, undefined, specimen.nodes.length]}>
           <icosahedronGeometry args={[0.064, 2]} />
           <meshStandardMaterial
-            color="#DCE3FA"
-            metalness={0.48}
+            color="#FFFFFF"
+            metalness={0.46}
             roughness={0.3}
             emissive="#1D2A5C"
-            emissiveIntensity={0.3}
+            emissiveIntensity={0.32}
           />
         </instancedMesh>
 
@@ -212,7 +271,7 @@ export function WorldShowcaseCanvas({world, isSoftwareGl}: WorldShowcaseCanvasPr
         toneMapping: THREE.ACESFilmicToneMapping,
         toneMappingExposure: 1.08,
       }}
-      camera={{fov: 42, near: 0.1, far: 80, position: [0.4, 0.85, 5.2]}}
+      camera={{fov: 42, near: 0.1, far: 80, position: [1.3, 1.25, 6.4]}}
       className="h-full w-full"
     >
       <FocusedNeuralSpecimen world={world} isSoftwareGl={isSoftwareGl} />

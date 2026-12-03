@@ -70,7 +70,7 @@ export function CharacterRecogVisualizer() {
           <div className="rounded-lg border border-[#1A2142] bg-[#080B18] p-4 flex items-center gap-5">
             {/* Schematic glyph visualization reflecting selected preprocessing stage */}
             <div
-              className={`h-24 w-24 shrink-0 rounded border flex items-center justify-center relative overflow-hidden ${
+              className={`h-24 w-24 shrink-0 rounded border flex items-center justify-center relative overflow-hidden transition-colors duration-300 ${
                 stage === 'otsu' || stage === 'crop'
                   ? 'border-[#35DDF5] bg-[#03050C]'
                   : 'border-[#2B3563] bg-[#1D2442]'
@@ -88,6 +88,7 @@ export function CharacterRecogVisualizer() {
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   opacity={stage === 'raw' ? 0.72 : 1}
+                  className="transition-all duration-300"
                 />
                 {stage === 'crop' && (
                   <rect
@@ -120,7 +121,7 @@ export function CharacterRecogVisualizer() {
               <button
                 type="button"
                 onClick={() => setSchedule('frozen')}
-                className={`rounded px-2.5 py-1 text-[11px] font-medium cursor-pointer ${
+                className={`rounded px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
                   schedule === 'frozen'
                     ? 'bg-[#725BFF] text-[#F1F2FF]'
                     : 'text-[#929AB5] hover:text-[#F1F2FF]'
@@ -131,7 +132,7 @@ export function CharacterRecogVisualizer() {
               <button
                 type="button"
                 onClick={() => setSchedule('fine-tuned')}
-                className={`rounded px-2.5 py-1 text-[11px] font-medium cursor-pointer ${
+                className={`rounded px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
                   schedule === 'fine-tuned'
                     ? 'bg-[#725BFF] text-[#F1F2FF]'
                     : 'text-[#929AB5] hover:text-[#F1F2FF]'
@@ -148,7 +149,7 @@ export function CharacterRecogVisualizer() {
                 key={b.name}
                 type="button"
                 onClick={() => setBackbone(b.name)}
-                className={`rounded-md border px-3 py-1.5 font-mono text-xs transition-colors cursor-pointer ${
+                className={`rounded-md border px-3 py-1.5 font-mono text-xs transition-all active:scale-[0.98] cursor-pointer ${
                   backbone === b.name
                     ? 'border-[#725BFF] bg-[#171E42] text-[#F1F2FF]'
                     : 'border-[#1E2547] bg-[#080B18] text-[#929AB5] hover:text-[#F1F2FF]'
@@ -193,7 +194,7 @@ export function CharacterRecogVisualizer() {
           <AlertCircle className="h-4 w-4 text-[#35DDF5] shrink-0 mt-0.5" />
           <span>
             <strong className="text-[#F1F2FF]">Empirical Verification Standard:</strong> Committed{' '}
-            <code className="text-[#35DDF5]">Char_OCR.ipynb</code> documents HOG (IncrementalPCA 4,000 dims) and SIFT (128 dims) pipelines with SVM/RF/NB. Final 52-class transfer-learning accuracy tables remain withheld pending formal test-split verification (Manuscript: <strong className="text-[#F1F2FF]">In Preparation</strong>).
+            <code className="text-[#35DDF5]">Char_OCR.ipynb</code> documents HOG (IncrementalPCA 4,000 dims) and SIFT (128 dims) pipelines with SVM/RF/NB. Final 52-class transfer-learning accuracy tables remain withheld pending formal NIET test-split audit.
           </span>
         </div>
       </div>

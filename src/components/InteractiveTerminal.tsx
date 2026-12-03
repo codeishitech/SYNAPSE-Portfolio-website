@@ -1,9 +1,11 @@
 import {type FormEvent, useRef, useState} from 'react';
+import {motion} from 'motion/react';
 import {Terminal as TerminalIcon} from 'lucide-react';
 import {PROFILE} from '../data/profile';
 import {PROJECTS} from '../data/projects';
 import {SKILL_GROUPS} from '../data/skills';
 import {RESEARCH_DOMAINS} from '../data/research';
+import {useReducedMotionPreference} from '../utils/webgl';
 
 interface TerminalEntry {
   id: number;
@@ -71,6 +73,7 @@ function evaluateCommand(raw: string): string[] {
 }
 
 export function InteractiveTerminal() {
+  const reducedMotion = useReducedMotionPreference();
   const [input, setInput] = useState('');
   const [history, setHistory] = useState<string[]>([]);
   const [historyIdx, setHistoryIdx] = useState(-1);
@@ -105,9 +108,12 @@ export function InteractiveTerminal() {
 
     window.setTimeout(() => {
       if (scrollRef.current) {
-        scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+        scrollRef.current.scrollTo({
+          top: scrollRef.current.scrollHeight,
+          behavior: reducedMotion ? 'auto' : 'smooth',
+        });
       }
-    }, 20);
+    }, 24);
   };
 
   const handleSubmit = (e: FormEvent) => {
@@ -131,7 +137,7 @@ export function InteractiveTerminal() {
               key={cmd}
               type="button"
               onClick={() => runCommand(cmd)}
-              className="rounded border border-[#232D58] bg-[#080B18] px-2 py-0.5 font-mono text-[11px] text-[#929AB5] hover:border-[#35DDF5]/60 hover:text-[#35DDF5] transition-colors cursor-pointer"
+              className="rounded border border-[#232D58] bg-[#080B18] px-2 py-0.5 font-mono text-[11px] text-[#929AB5] hover:border-[#35DDF5]/60 hover:text-[#35DDF5] active:scale-[0.96] transition-all cursor-pointer"
             >
               {cmd}
             </button>
@@ -148,7 +154,13 @@ export function InteractiveTerminal() {
           <div className="text-[#929AB5]">Terminal cleared. Type &quot;help&quot; to inspect commands.</div>
         ) : (
           entries.map((entry) => (
-            <div key={entry.id} className="space-y-1">
+            <motion.div
+              key={entry.id}
+              initial={reducedMotion ? false : {opacity: 0, y: 6}}
+              animate={{opacity: 1, y: 0}}
+              transition={{duration: 0.2, ease: [0.16, 1, 0.3, 1]}}
+              className="space-y-1"
+            >
               <div className="text-[#35DDF5]">
                 <span className="text-[#725BFF]">$</span> {entry.command}
               </div>
@@ -157,7 +169,7 @@ export function InteractiveTerminal() {
                   {line}
                 </div>
               ))}
-            </div>
+            </motion.div>
           ))
         )}
       </div>
@@ -198,7 +210,7 @@ export function InteractiveTerminal() {
         />
         <button
           type="submit"
-          className="rounded border border-[#2B3563] bg-[#151A35] px-3 py-1 font-mono text-[11px] text-[#35DDF5] hover:border-[#35DDF5]/60 cursor-pointer"
+          className="rounded border border-[#2B3563] bg-[#151A35] px-3 py-1 font-mono text-[11px] text-[#35DDF5] hover:border-[#35DDF5]/60 active:scale-[0.96] transition-all cursor-pointer"
         >
           Run
         </button>

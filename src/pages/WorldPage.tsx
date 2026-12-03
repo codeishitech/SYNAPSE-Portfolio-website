@@ -1,4 +1,4 @@
-import {lazy, Suspense} from 'react';
+import {lazy, Suspense, useRef} from 'react';
 import {Link} from 'react-router-dom';
 import {ArrowLeft, ArrowUpRight} from 'lucide-react';
 import {WORLD_MAP, WORLDS} from '../data/worlds';
@@ -6,6 +6,7 @@ import {PROJECTS} from '../data/projects';
 import {ProjectCard} from '../components/ProjectCard';
 import type {WorldId} from '../types/portfolio';
 import {detectWebGLCapabilities, useReducedMotionPreference} from '../utils/webgl';
+import {useScrollChoreography} from '../utils/useScrollChoreography';
 
 const WorldShowcaseCanvas = lazy(() =>
   import('../three/WorldShowcaseCanvas').then((m) => ({default: m.WorldShowcaseCanvas})),
@@ -16,6 +17,7 @@ interface WorldPageProps {
 }
 
 export function WorldPage({worldId}: WorldPageProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
   const world = WORLD_MAP[worldId];
   const worldProjects = PROJECTS.filter((p) => p.worldId === worldId);
   const otherWorlds = WORLDS.filter((w) => w.id !== worldId);
@@ -23,10 +25,12 @@ export function WorldPage({worldId}: WorldPageProps) {
   const {available: webglAvailable, isSoftwareGl} = detectWebGLCapabilities();
   const reducedMotion = useReducedMotionPreference();
 
+  useScrollChoreography(containerRef, [worldId]);
+
   if (!world) return null;
 
   return (
-    <div className="min-h-screen bg-[#080B18] text-[#F1F2FF] pt-16">
+    <div ref={containerRef} className="min-h-screen bg-[#080B18] text-[#F1F2FF] pt-16">
       {/* World Hero Split */}
       <section className="border-b border-[#1D2445] bg-[#090D1D]">
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
@@ -76,8 +80,11 @@ export function WorldPage({worldId}: WorldPageProps) {
               {webglAvailable && !reducedMotion ? (
                 <Suspense
                   fallback={
-                    <div className="h-full w-full flex items-center justify-center text-xs text-[#929AB5]">
-                      Initializing Neural Manifold...
+                    <div className="h-full w-full synapse-grid-bg flex flex-col items-center justify-center gap-3 text-xs text-[#929AB5]">
+                      <div className="h-5 w-5 rounded-full border-2 border-[#35DDF5]/30 border-t-[#35DDF5] animate-spin" />
+                      <span className="font-mono text-[11px] tracking-wider">
+                        Initializing Neural Manifold...
+                      </span>
                     </div>
                   }
                 >
@@ -120,17 +127,17 @@ export function WorldPage({worldId}: WorldPageProps) {
       </section>
 
       {/* Core Domains & Open Questions */}
-      <section className="border-b border-[#1D2445] py-16">
+      <section className="reveal-section border-b border-[#1D2445] py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 grid grid-cols-1 gap-10 lg:grid-cols-12">
           <div className="lg:col-span-5">
             <h2 className="font-display text-2xl font-semibold text-[#F1F2FF]">
               Focus Areas &amp; Capabilities
             </h2>
-            <ul className="mt-5 space-y-3">
+            <ul className="reveal-stagger-group mt-5 space-y-3">
               {world.keyDomains.map((domain, idx) => (
                 <li
                   key={domain}
-                  className="flex items-baseline gap-3 border-b border-[#181F3D] pb-3 text-sm text-[#F1F2FF]"
+                  className="reveal-stagger-item flex items-baseline gap-3 border-b border-[#181F3D] pb-3 text-sm text-[#F1F2FF]"
                 >
                   <span className="font-mono text-xs text-[#35DDF5]">
                     0{idx + 1}
@@ -145,11 +152,11 @@ export function WorldPage({worldId}: WorldPageProps) {
             <h2 className="font-display text-2xl font-semibold text-[#F1F2FF]">
               Core Research Questions
             </h2>
-            <div className="mt-5 space-y-4">
+            <div className="reveal-stagger-group mt-5 space-y-4">
               {world.researchQuestions.map((question, idx) => (
                 <div
                   key={question}
-                  className="rounded-xl border border-[#1E2547] bg-[#0D1226] p-5"
+                  className="reveal-stagger-item rounded-xl border border-[#1E2547] bg-[#0D1226] p-5 transition-colors hover:border-[#2C376B]"
                 >
                   <div className="font-mono text-xs text-[#725BFF] mb-1.5">
                     Inquiry {String(idx + 1).padStart(2, '0')}
@@ -165,7 +172,7 @@ export function WorldPage({worldId}: WorldPageProps) {
       </section>
 
       {/* World Case Studies */}
-      <section className="py-16">
+      <section className="reveal-section py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex items-baseline justify-between gap-4 mb-8">
             <div>
@@ -181,9 +188,11 @@ export function WorldPage({worldId}: WorldPageProps) {
             </span>
           </div>
 
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          <div className="reveal-stagger-group grid grid-cols-1 gap-6 md:grid-cols-2">
             {worldProjects.map((project) => (
-              <ProjectCard key={project.id} project={project} />
+              <div key={project.id} className="reveal-stagger-item">
+                <ProjectCard project={project} />
+              </div>
             ))}
           </div>
 

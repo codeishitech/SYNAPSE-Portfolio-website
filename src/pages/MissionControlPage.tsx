@@ -1,5 +1,6 @@
-import {useMemo, useState} from 'react';
+import {useMemo, useRef, useState} from 'react';
 import {Link} from 'react-router-dom';
+import {AnimatePresence, motion} from 'motion/react';
 import {ArrowUpRight, ExternalLink} from 'lucide-react';
 import {PROFILE} from '../data/profile';
 import {PROJECTS} from '../data/projects';
@@ -7,6 +8,7 @@ import {WORLDS, WORLD_MAP} from '../data/worlds';
 import {RESEARCH_INTEREST_CARDS, SKILL_GROUPS} from '../data/skills';
 import {ACHIEVEMENTS} from '../data/achievements';
 import {InteractiveTerminal} from '../components/InteractiveTerminal';
+import {useScrollChoreography} from '../utils/useScrollChoreography';
 import type {ProjectCategory, SkillItem, WorldId} from '../types/portfolio';
 
 const CATEGORY_FILTERS: ('All' | ProjectCategory)[] = [
@@ -21,9 +23,12 @@ const CATEGORY_FILTERS: ('All' | ProjectCategory)[] = [
 ];
 
 export function MissionControlPage() {
+  const containerRef = useRef<HTMLDivElement>(null);
   const [selectedWorld, setSelectedWorld] = useState<'all' | WorldId>('all');
   const [selectedCategory, setSelectedCategory] = useState<'All' | ProjectCategory>('All');
   const [selectedSkill, setSelectedSkill] = useState<SkillItem>(SKILL_GROUPS[0].skills[0]);
+
+  useScrollChoreography(containerRef);
 
   const filteredProjects = useMemo(() => {
     return PROJECTS.filter((p) => {
@@ -39,7 +44,7 @@ export function MissionControlPage() {
   );
 
   return (
-    <div className="min-h-screen bg-[#080B18] text-[#F1F2FF] pt-24 pb-20">
+    <div ref={containerRef} className="min-h-screen bg-[#080B18] text-[#F1F2FF] pt-24 pb-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-14">
         {/* Header */}
         <header className="border-b border-[#1D2445] pb-8 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
@@ -140,48 +145,59 @@ export function MissionControlPage() {
             </div>
 
             {/* Selected Skill Evidence Card */}
-            <aside className="lg:col-span-4 rounded-xl border border-[#242D57] bg-[#0D1226] p-6 space-y-4">
-              <div>
-                <span className="font-mono text-[11px] uppercase tracking-wider text-[#35DDF5]">
-                  Verified Repository Evidence
-                </span>
-                <h3 className="mt-1 font-display text-2xl font-bold text-[#F1F2FF]">
-                  {selectedSkill.name}
-                </h3>
-              </div>
-              <p className="text-sm text-[#929AB5] leading-relaxed">
-                {selectedSkill.evidence}
-              </p>
-
-              <div className="border-t border-[#1A2142] pt-4 space-y-2.5">
-                <div className="font-mono text-[11px] uppercase tracking-wider text-[#929AB5]">
-                  Applied Case Studies ({relatedSkillProjects.length})
-                </div>
-                {relatedSkillProjects.length > 0 ? (
-                  <div className="space-y-2">
-                    {relatedSkillProjects.map((proj) => (
-                      <Link
-                        key={proj.id}
-                        to={`/projects/${proj.slug}`}
-                        className="flex items-center justify-between rounded-lg border border-[#1E2547] bg-[#080B18] px-3 py-2 text-xs text-[#F1F2FF] hover:border-[#35DDF5]/60"
-                      >
-                        <span className="truncate">{proj.shortTitle}</span>
-                        <ArrowUpRight className="h-3.5 w-3.5 text-[#35DDF5] shrink-0" />
-                      </Link>
-                    ))}
+            <aside className="lg:col-span-4 rounded-xl border border-[#242D57] bg-[#0D1226] p-6">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={selectedSkill.name}
+                  initial={{opacity: 0, y: 6}}
+                  animate={{opacity: 1, y: 0}}
+                  exit={{opacity: 0, y: -4}}
+                  transition={{duration: 0.18, ease: [0.16, 1, 0.3, 1]}}
+                  className="space-y-4"
+                >
+                  <div>
+                    <span className="font-mono text-[11px] uppercase tracking-wider text-[#35DDF5]">
+                      Verified Repository Evidence
+                    </span>
+                    <h3 className="mt-1 font-display text-2xl font-bold text-[#F1F2FF]">
+                      {selectedSkill.name}
+                    </h3>
                   </div>
-                ) : (
-                  <p className="text-xs text-[#929AB5]">
-                    Applied across algorithmic problem solving and academic coursework.
+                  <p className="text-sm text-[#929AB5] leading-relaxed">
+                    {selectedSkill.evidence}
                   </p>
-                )}
-              </div>
+
+                  <div className="border-t border-[#1A2142] pt-4 space-y-2.5">
+                    <div className="font-mono text-[11px] uppercase tracking-wider text-[#929AB5]">
+                      Applied Case Studies ({relatedSkillProjects.length})
+                    </div>
+                    {relatedSkillProjects.length > 0 ? (
+                      <div className="space-y-2">
+                        {relatedSkillProjects.map((proj) => (
+                          <Link
+                            key={proj.id}
+                            to={`/projects/${proj.slug}`}
+                            className="flex items-center justify-between rounded-lg border border-[#1E2547] bg-[#080B18] px-3 py-2 text-xs text-[#F1F2FF] hover:border-[#35DDF5]/60 transition-colors"
+                          >
+                            <span className="truncate">{proj.shortTitle}</span>
+                            <ArrowUpRight className="h-3.5 w-3.5 text-[#35DDF5] shrink-0" />
+                          </Link>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-[#929AB5]">
+                        Applied across algorithmic problem solving and academic coursework.
+                      </p>
+                    )}
+                  </div>
+                </motion.div>
+              </AnimatePresence>
             </aside>
           </div>
         </section>
 
         {/* Research Interests & Achievements Timeline */}
-        <section className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+        <section className="reveal-section grid grid-cols-1 gap-8 lg:grid-cols-12">
           <div className="lg:col-span-5 space-y-4">
             <h2 className="font-display text-2xl font-semibold text-[#F1F2FF]">
               Research Focus Areas
@@ -235,7 +251,7 @@ export function MissionControlPage() {
         </section>
 
         {/* Interactive Portfolio Terminal */}
-        <section className="space-y-4">
+        <section className="reveal-section space-y-4">
           <div>
             <h2 className="font-display text-2xl font-semibold text-[#F1F2FF]">
               Interactive Portfolio Terminal
@@ -248,7 +264,7 @@ export function MissionControlPage() {
         </section>
 
         {/* Interactive Project Registry */}
-        <section className="space-y-5">
+        <section className="reveal-section space-y-5">
           <div className="space-y-4">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>

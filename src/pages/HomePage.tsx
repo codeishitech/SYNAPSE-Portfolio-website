@@ -1,7 +1,6 @@
-import {lazy, Suspense, useEffect, useMemo, useRef, useState} from 'react';
+import {lazy, Suspense, useMemo, useRef, useState} from 'react';
 import {Link} from 'react-router-dom';
-import gsap from 'gsap';
-import {ScrollTrigger} from 'gsap/ScrollTrigger';
+import {motion} from 'motion/react';
 import {ArrowRight, ArrowUpRight, Compass, Layers} from 'lucide-react';
 import {PROFILE} from '../data/profile';
 import {PROJECTS} from '../data/projects';
@@ -11,13 +10,12 @@ import {ACHIEVEMENTS} from '../data/achievements';
 import {ProjectCard} from '../components/ProjectCard';
 import {NeuralNetworkVisualizer} from '../components/visualizers/NeuralNetworkVisualizer';
 import type {ProjectCategory} from '../types/portfolio';
+import {useScrollChoreography} from '../utils/useScrollChoreography';
 import {
   detectWebGLCapabilities,
   useIsMobileViewport,
   useReducedMotionPreference,
 } from '../utils/webgl';
-
-gsap.registerPlugin(ScrollTrigger);
 
 const HeroCanvas = lazy(() =>
   import('../three/HeroCanvas').then((m) => ({default: m.HeroCanvas})),
@@ -52,32 +50,10 @@ export function HomePage({suspendHero3D = false}: HomePageProps) {
     return PROJECTS.filter((p) => p.categories.includes(selectedCategory));
   }, [selectedCategory]);
 
-  useEffect(() => {
-    if (reducedMotion || !containerRef.current) return;
+  useScrollChoreography(containerRef);
 
-    const ctx = gsap.context(() => {
-      const sections = gsap.utils.toArray<HTMLElement>('.reveal-section');
-      sections.forEach((sec) => {
-        gsap.fromTo(
-          sec,
-          {opacity: 0, y: 24},
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.7,
-            ease: 'power2.out',
-            scrollTrigger: {
-              trigger: sec,
-              start: 'top 86%',
-              once: true,
-            },
-          },
-        );
-      });
-    }, containerRef);
-
-    return () => ctx.revert();
-  }, [reducedMotion]);
+  const heroActive = !suspendHero3D;
+  const heroEase: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
   const scrollToProjects = () => {
     const el = document.getElementById('featured-projects');
@@ -88,11 +64,16 @@ export function HomePage({suspendHero3D = false}: HomePageProps) {
     <div ref={containerRef} className="bg-[#080B18] text-[#F1F2FF]">
       {/* 1. CINEMATIC 3D HERO */}
       <section className="relative min-h-[92vh] w-full overflow-hidden flex items-center">
-        <div className="absolute inset-0 z-0">
+        <div className="hero-parallax-layer absolute inset-0 z-0">
           {webglAvailable && !reducedMotion && !suspendHero3D ? (
             <Suspense
               fallback={
-                <div className="h-full w-full bg-[#080B18] synapse-grid-bg" />
+                <div className="h-full w-full bg-[#080B18] synapse-grid-bg flex items-end justify-end p-8">
+                  <div className="flex items-center gap-2 font-mono text-[11px] text-[#929AB5]/80">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#35DDF5] animate-pulse" />
+                    <span>Initializing 3D Neural Field...</span>
+                  </div>
+                </div>
               }
             >
               <HeroCanvas isSoftwareGl={isSoftwareGl} isMobile={isMobile} />
@@ -138,10 +119,15 @@ export function HomePage({suspendHero3D = false}: HomePageProps) {
           className="pointer-events-none absolute inset-x-0 bottom-0 h-32 z-10 bg-gradient-to-t from-[#080B18] to-transparent"
         />
 
-        {/* Semantic DOM Hero Content */}
+        {/* Semantic DOM Hero Content with choreographed reveal timing */}
         <div className="relative z-20 mx-auto w-full max-w-7xl px-4 pt-24 pb-20 sm:px-6 lg:px-8">
           <div className="max-w-2xl">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <motion.div
+              initial={reducedMotion ? false : {opacity: 0, y: 12}}
+              animate={heroActive || reducedMotion ? {opacity: 1, y: 0} : {opacity: 0, y: 12}}
+              transition={{duration: 0.55, delay: 0.08, ease: heroEase}}
+              className="flex flex-wrap items-center gap-x-3 gap-y-1"
+            >
               <span className="font-display text-lg sm:text-xl font-semibold tracking-tight text-[#F8F9FF]">
                 {PROFILE.owner.name}
               </span>
@@ -151,18 +137,35 @@ export function HomePage({suspendHero3D = false}: HomePageProps) {
               <span className="font-mono text-xs sm:text-sm tracking-[0.12em] text-[#35DDF5]">
                 {PROFILE.owner.positioning}
               </span>
-            </div>
-            <h1 className="mt-4 font-display text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-[#F1F2FF] leading-[1.08] text-balance">
-              {PROFILE.tagline}
-            </h1>
-            <p className="mt-5 text-base sm:text-lg text-[#929AB5] leading-relaxed max-w-xl">
-              {PROFILE.owner.bioShort}
-            </p>
+            </motion.div>
 
-            <div className="mt-8 flex flex-wrap items-center gap-4">
+            <motion.h1
+              initial={reducedMotion ? false : {opacity: 0, y: 18}}
+              animate={heroActive || reducedMotion ? {opacity: 1, y: 0} : {opacity: 0, y: 18}}
+              transition={{duration: 0.68, delay: 0.18, ease: heroEase}}
+              className="mt-4 font-display text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-[#F1F2FF] leading-[1.08] text-balance"
+            >
+              {PROFILE.tagline}
+            </motion.h1>
+
+            <motion.p
+              initial={reducedMotion ? false : {opacity: 0, y: 14}}
+              animate={heroActive || reducedMotion ? {opacity: 1, y: 0} : {opacity: 0, y: 14}}
+              transition={{duration: 0.6, delay: 0.3, ease: heroEase}}
+              className="mt-5 text-base sm:text-lg text-[#929AB5] leading-relaxed max-w-xl"
+            >
+              {PROFILE.owner.bioShort}
+            </motion.p>
+
+            <motion.div
+              initial={reducedMotion ? false : {opacity: 0, y: 14}}
+              animate={heroActive || reducedMotion ? {opacity: 1, y: 0} : {opacity: 0, y: 14}}
+              transition={{duration: 0.58, delay: 0.4, ease: heroEase}}
+              className="mt-8 flex flex-wrap items-center gap-4"
+            >
               <Link
                 to="/universe"
-                className="inline-flex items-center gap-2 rounded-lg bg-[#725BFF] px-6 py-3 text-sm font-medium text-[#F1F2FF] hover:bg-[#826DFF] transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#725BFF] px-6 py-3 text-sm font-medium text-[#F1F2FF] hover:bg-[#826DFF] active:scale-[0.98] transition-all whitespace-nowrap"
               >
                 <Compass className="h-4 w-4" />
                 <span>Explore the Universe</span>
@@ -170,14 +173,19 @@ export function HomePage({suspendHero3D = false}: HomePageProps) {
               <button
                 type="button"
                 onClick={scrollToProjects}
-                className="inline-flex items-center gap-2 rounded-lg border border-[#2C3563] bg-[#0D1226]/90 px-6 py-3 text-sm font-medium text-[#F1F2FF] hover:border-[#35DDF5]/70 hover:text-[#35DDF5] transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-2 rounded-lg border border-[#2C3563] bg-[#0D1226]/90 px-6 py-3 text-sm font-medium text-[#F1F2FF] hover:border-[#35DDF5]/70 hover:text-[#35DDF5] active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"
               >
                 <Layers className="h-4 w-4" />
                 <span>View My Work</span>
               </button>
-            </div>
+            </motion.div>
 
-            <div className="mt-12 grid grid-cols-3 gap-6 border-t border-[#1D2445] pt-6 max-w-lg">
+            <motion.div
+              initial={reducedMotion ? false : {opacity: 0, y: 12}}
+              animate={heroActive || reducedMotion ? {opacity: 1, y: 0} : {opacity: 0, y: 12}}
+              transition={{duration: 0.6, delay: 0.52, ease: heroEase}}
+              className="mt-12 grid grid-cols-3 gap-6 border-t border-[#1D2445] pt-6 max-w-lg"
+            >
               <div>
                 <div className="font-mono text-lg sm:text-xl font-semibold text-[#F1F2FF] tabular-nums">
                   {PROFILE.owner.cgpa}
@@ -196,7 +204,7 @@ export function HomePage({suspendHero3D = false}: HomePageProps) {
                 </div>
                 <div className="text-xs text-[#929AB5]">Greater Noida</div>
               </div>
-            </div>
+            </motion.div>
           </div>
         </div>
       </section>
@@ -272,7 +280,7 @@ export function HomePage({suspendHero3D = false}: HomePageProps) {
                 key={cat}
                 type="button"
                 onClick={() => setSelectedCategory(cat)}
-                className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-all active:scale-[0.97] cursor-pointer whitespace-nowrap ${
                   selectedCategory === cat
                     ? 'border-[#725BFF] bg-[#725BFF] text-[#F1F2FF]'
                     : 'border-[#1E2547] bg-[#0D1226] text-[#929AB5] hover:border-[#35DDF5]/50 hover:text-[#F1F2FF]'
@@ -283,11 +291,24 @@ export function HomePage({suspendHero3D = false}: HomePageProps) {
             ))}
           </div>
 
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            {visibleProjects.map((project) => (
-              <ProjectCard key={project.id} project={project} />
+          <motion.div
+            key={selectedCategory}
+            initial={reducedMotion ? false : {opacity: 0, y: 10}}
+            animate={{opacity: 1, y: 0}}
+            transition={{duration: 0.28, ease: [0.16, 1, 0.3, 1]}}
+            className="grid grid-cols-1 gap-6 md:grid-cols-2"
+          >
+            {visibleProjects.map((project, idx) => (
+              <motion.div
+                key={project.id}
+                initial={reducedMotion ? false : {opacity: 0, y: 12}}
+                animate={{opacity: 1, y: 0}}
+                transition={{duration: 0.32, delay: Math.min(idx * 0.045, 0.2), ease: [0.16, 1, 0.3, 1]}}
+              >
+                <ProjectCard project={project} />
+              </motion.div>
             ))}
-          </div>
+          </motion.div>
         </div>
       </section>
 
@@ -312,11 +333,11 @@ export function HomePage({suspendHero3D = false}: HomePageProps) {
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-3 border-t border-[#1E2547] pt-8">
+          <div className="reveal-stagger-group grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-3 border-t border-[#1E2547] pt-8">
             {PROFILE.owner.researchInterests.map((interest, idx) => (
               <div
                 key={interest}
-                className="flex items-baseline gap-4 border-b border-[#171E3B] pb-4"
+                className="reveal-stagger-item flex items-baseline gap-4 border-b border-[#171E3B] pb-4"
               >
                 <span className="font-mono text-xs text-[#725BFF] tabular-nums">
                   {String(idx + 1).padStart(2, '0')}
@@ -354,12 +375,12 @@ export function HomePage({suspendHero3D = false}: HomePageProps) {
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
+          <div className="reveal-stagger-group grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
             {WORLDS.map((world, idx) => (
               <Link
                 key={world.id}
                 to={world.route}
-                className="group flex flex-col justify-between rounded-xl border border-[#1E2547] bg-[#0D1226] p-6 transition-colors hover:border-[#35DDF5]/60 hover:bg-[#111732]"
+                className="reveal-stagger-item group flex flex-col justify-between rounded-xl border border-[#1E2547] bg-[#0D1226] p-6 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#35DDF5]/60 hover:bg-[#111732]"
               >
                 <div>
                   <div className="flex items-center justify-between text-xs font-mono text-[#929AB5]">
@@ -377,7 +398,7 @@ export function HomePage({suspendHero3D = false}: HomePageProps) {
 
                 <div className="mt-6 pt-4 border-t border-[#1C2344] flex items-center justify-between text-xs font-medium text-[#F1F2FF] group-hover:text-[#35DDF5]">
                   <span>Enter Domain</span>
-                  <ArrowUpRight className="h-4 w-4" />
+                  <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </div>
               </Link>
             ))}
@@ -406,11 +427,11 @@ export function HomePage({suspendHero3D = false}: HomePageProps) {
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <div className="reveal-stagger-group grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
             {SKILL_GROUPS.map((group) => (
               <div
                 key={group.id}
-                className="rounded-xl border border-[#1E2547] bg-[#0D1226] p-6 space-y-4"
+                className="reveal-stagger-item rounded-xl border border-[#1E2547] bg-[#0D1226] p-6 space-y-4 transition-colors hover:border-[#2C376B]"
               >
                 <div>
                   <h3 className="font-display text-lg font-semibold text-[#F1F2FF]">
@@ -446,11 +467,11 @@ export function HomePage({suspendHero3D = false}: HomePageProps) {
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          <div className="reveal-stagger-group grid grid-cols-1 gap-6 md:grid-cols-2">
             {ACHIEVEMENTS.map((item) => (
               <div
                 key={item.id}
-                className="rounded-xl border border-[#1E2547] bg-[#0D1226] p-6 flex flex-col justify-between"
+                className="reveal-stagger-item rounded-xl border border-[#1E2547] bg-[#0D1226] p-6 flex flex-col justify-between transition-colors hover:border-[#2C376B]"
               >
                 <div>
                   <div className="flex items-center justify-between gap-3">
