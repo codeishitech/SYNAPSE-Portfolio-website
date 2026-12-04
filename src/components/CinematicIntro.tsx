@@ -2,9 +2,7 @@ import {useCallback, useEffect, useRef, useState} from 'react';
 import {motion} from 'motion/react';
 import {ArrowRight} from 'lucide-react';
 import {useReducedMotionPreference} from '../utils/webgl';
-
-const INTRO_VIDEO_SRC = '/assets/aistudio/download_4f2b4496.mp4';
-const INTRO_POSTER_SRC = '/assets/aistudio/brain_intro_poster.jpg';
+import {NeuralBrainVisual} from './NeuralBrainVisual';
 
 interface CinematicIntroProps {
   onFinish: () => void;
@@ -12,26 +10,21 @@ interface CinematicIntroProps {
 
 export function CinematicIntro({onFinish}: CinematicIntroProps) {
   const reducedMotion = useReducedMotionPreference();
-  const videoRef = useRef<HTMLVideoElement | null>(null);
 
-  const [videoPlaying, setVideoPlaying] = useState(false);
-  const [usePosterFallback, setUsePosterFallback] = useState(false);
   const [titleVisible, setTitleVisible] = useState(() => reducedMotion);
   const [exiting, setExiting] = useState(false);
 
   const completedRef = useRef(false);
   const finishTimerRef = useRef<number | undefined>(undefined);
   const titleTimerRef = useRef<number | undefined>(undefined);
-  const stallTimerRef = useRef<number | undefined>(undefined);
-  const safetyTimerRef = useRef<number | undefined>(undefined);
+  const introTimerRef = useRef<number | undefined>(undefined);
 
   const handleComplete = useCallback(() => {
     if (completedRef.current) return;
     completedRef.current = true;
 
     if (titleTimerRef.current) window.clearTimeout(titleTimerRef.current);
-    if (stallTimerRef.current) window.clearTimeout(stallTimerRef.current);
-    if (safetyTimerRef.current) window.clearTimeout(safetyTimerRef.current);
+    if (introTimerRef.current) window.clearTimeout(introTimerRef.current);
 
     if (reducedMotion) {
       onFinish();
@@ -63,75 +56,32 @@ export function CinematicIntro({onFinish}: CinematicIntroProps) {
     return () => {
       if (finishTimerRef.current) window.clearTimeout(finishTimerRef.current);
       if (titleTimerRef.current) window.clearTimeout(titleTimerRef.current);
-      if (stallTimerRef.current) window.clearTimeout(stallTimerRef.current);
-      if (safetyTimerRef.current) window.clearTimeout(safetyTimerRef.current);
+      if (introTimerRef.current) window.clearTimeout(introTimerRef.current);
     };
   }, []);
 
-  // Choreography & playback management (with reduced-motion + slow-network safeguards)
+  // Choreography timeline (respects prefers-reduced-motion)
   useEffect(() => {
     if (reducedMotion) {
       setTitleVisible(true);
-      setUsePosterFallback(true);
-      safetyTimerRef.current = window.setTimeout(handleComplete, 2000);
-      return;
+      introTimerRef.current = window.setTimeout(handleComplete, 2000);
+      return () => {
+        if (introTimerRef.current) window.clearTimeout(introTimerRef.current);
+      };
     }
 
     titleTimerRef.current = window.setTimeout(() => {
       setTitleVisible(true);
     }, 850);
 
-    // Never block access to the portfolio if playback stalls or autoplay is restricted
-    stallTimerRef.current = window.setTimeout(() => {
-      setUsePosterFallback(true);
-      safetyTimerRef.current = window.setTimeout(handleComplete, 2200);
-    }, 2400);
-
-    // Hard upper bound slightly beyond the 5.0s video duration
-    const maxIntroTimer = window.setTimeout(handleComplete, 6300);
-
-    const video = videoRef.current;
-    if (video) {
-      video.muted = true;
-      video.defaultMuted = true;
-      const playPromise = video.play();
-      if (playPromise !== undefined) {
-        playPromise.catch(() => {
-          if (stallTimerRef.current) window.clearTimeout(stallTimerRef.current);
-          setUsePosterFallback(true);
-          safetyTimerRef.current = window.setTimeout(handleComplete, 2400);
-        });
-      }
-    }
+    introTimerRef.current = window.setTimeout(handleComplete, 6000);
 
     return () => {
-      window.clearTimeout(maxIntroTimer);
       if (titleTimerRef.current) window.clearTimeout(titleTimerRef.current);
-      if (stallTimerRef.current) window.clearTimeout(stallTimerRef.current);
-      if (safetyTimerRef.current) window.clearTimeout(safetyTimerRef.current);
+      if (introTimerRef.current) window.clearTimeout(introTimerRef.current);
     };
   }, [reducedMotion, handleComplete]);
 
-  const handleVideoPlaying = () => {
-    if (stallTimerRef.current) {
-      window.clearTimeout(stallTimerRef.current);
-      stallTimerRef.current = undefined;
-    }
-    setVideoPlaying(true);
-  };
-
-  const handleVideoError = () => {
-    if (stallTimerRef.current) {
-      window.clearTimeout(stallTimerRef.current);
-      stallTimerRef.current = undefined;
-    }
-    setUsePosterFallback(true);
-    if (!safetyTimerRef.current) {
-      safetyTimerRef.current = window.setTimeout(handleComplete, 2200);
-    }
-  };
-
-  const showStaticPoster = reducedMotion || usePosterFallback;
   const transitionEasing: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
   return (
@@ -142,50 +92,22 @@ export function CinematicIntro({onFinish}: CinematicIntroProps) {
       className="fixed inset-0 z-50 flex flex-col items-center justify-between bg-[#040714] text-[#F1F2FF] overflow-hidden select-none"
       role="dialog"
       aria-modal="true"
-      aria-label="SYNAPSE Holographic Brain Introduction"
+      aria-label="SYNAPSE Neural Brain Introduction"
     >
-      {/* Subtle midnight-navy ambient backdrop blending cleanly with the video & homepage */}
+      {/* Subtle midnight-navy ambient backdrop blending cleanly with the homepage */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_74%_58%_at_50%_42%,rgba(28,35,96,0.22)_0%,rgba(4,7,20,0)_72%)]"
       />
 
-      {/* Centered Holographic Brain Visual — preserves original 1376:768 aspect ratio */}
+      {/* Centered Pure-Code Brain Neural Visualization */}
       <motion.div
-        initial={reducedMotion ? false : {opacity: 0, scale: 0.985}}
+        initial={reducedMotion ? false : {opacity: 0, scale: 0.98}}
         animate={{opacity: 1, scale: 1}}
-        transition={{duration: reducedMotion ? 0 : 0.75, ease: transitionEasing}}
+        transition={{duration: reducedMotion ? 0 : 0.85, ease: transitionEasing}}
         className="relative z-10 flex-1 min-h-0 w-full flex items-center justify-center px-3 sm:px-8 pt-6 sm:pt-10 pb-2"
       >
-        {showStaticPoster ? (
-          <img
-            src={INTRO_POSTER_SRC}
-            alt="Holographic human brain neural visualization"
-            width={1376}
-            height={768}
-            decoding="async"
-            className="max-h-full max-w-[min(94vw,1060px)] w-auto h-auto object-contain [-webkit-mask-image:radial-gradient(ellipse_92%_88%_at_50%_50%,#000_68%,transparent_99%)] [mask-image:radial-gradient(ellipse_92%_88%_at_50%_50%,#000_68%,transparent_99%)]"
-          />
-        ) : (
-          <video
-            ref={videoRef}
-            src={INTRO_VIDEO_SRC}
-            poster={INTRO_POSTER_SRC}
-            width={1376}
-            height={768}
-            muted
-            autoPlay
-            playsInline
-            preload="auto"
-            onPlaying={handleVideoPlaying}
-            onEnded={handleComplete}
-            onError={handleVideoError}
-            aria-label="Holographic human brain neural animation"
-            className={`max-h-full max-w-[min(94vw,1060px)] w-auto h-auto object-contain [-webkit-mask-image:radial-gradient(ellipse_92%_88%_at_50%_50%,#000_68%,transparent_99%)] [mask-image:radial-gradient(ellipse_92%_88%_at_50%_50%,#000_68%,transparent_99%)] transition-opacity duration-300 ${
-              videoPlaying ? 'opacity-100' : 'opacity-95'
-            }`}
-          />
-        )}
+        <NeuralBrainVisual reducedMotion={reducedMotion} />
       </motion.div>
 
       {/* Subtle dark bottom scrim ensuring clean text contrast below the brain */}
